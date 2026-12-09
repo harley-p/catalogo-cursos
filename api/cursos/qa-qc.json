@@ -1,0 +1,31 @@
+{
+  "id": "qa-qc",
+  "title": "Fundamentos de QA/QC en minería",
+  "product_type": "Curso",
+  "media": {
+    "cover": {
+      "url": "img/qa-qc.jpg",
+      "alt_text": "Excavadora carga material en un camión minero"
+    }
+  },
+  "pricing": {
+    "currency": "PEN",
+    "list_price": 950,
+    "presale_price": 870
+  },
+  "schedule": {
+    "total_hours": 48
+  },
+  "tags": [
+    {
+      "tag": {
+        "name": "virtual"
+      }
+    },
+    {
+      "tag": {
+        "name": "minería"
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "voladura",
+  "title": "Eficiencia y seguridad en procesos de voladura",
+  "product_type": "Curso",
+  "media": {
+    "cover": {
+      "url": "img/voladura.jpg",
+      "alt_text": "Trabajador con chaleco reflectivo sostiene su casco de seguridad"
+    }
+  },
+  "pricing": {
+    "currency": "PEN",
+    "list_price": 530,
+    "presale_price": 470
+  },
+  "schedule": {
+    "total_hours": 24
+  },
+  "tags": [
+    {
+      "tag": {
+        "name": "virtual"
+      }
+    },
+    {
+      "tag": {
+        "name": "seguridad"
+      }
+    },
+    {
+      "tag": {
+        "name": "minería"
+      }
+    }
+  ]
+}

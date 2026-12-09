@@ -1,56 +1,18 @@
 // =========================================================
 // Pulso Training · Catálogo de cursos
-// Lab 09 (Code 201): JavaScript moderno y render dinámico
+// Lab 10 (Code 201): los datos vienen de la web con fetch, Promesas y JSON
 //
-// Hoy los datos son un ARRAY LOCAL. En C10 vendrán de un archivo JSON con fetch.
-// Cada curso tiene propiedades claras y directas (como nombre, imagen y tipos en la Pokédex):
-//   nombre, imagen, etiquetas (array: modalidad + área), precio, preventa, horas
+// En C09 los cursos vivían en un array local (cursosLocal).
+// Ahora viven en archivos JSON publicados en el mismo sitio (api/cursos/*.json),
+// como si fueran una API: el catálogo se actualiza editando esos archivos,
+// sin tocar el código. crearTarjeta() y render() de C09 NO cambian.
 // =========================================================
 
-const cursosLocal = [
-  {
-    nombre: "Fundamentos de QA/QC en minería",
-    imagen: "img/qa-qc.jpg",
-    alt: "Excavadora carga material en un camión minero",
-    etiquetas: ["virtual", "minería"],
-    precio: 950,
-    preventa: 870,
-    horas: 48
-  },
-  {
-    nombre: "Eficiencia y seguridad en procesos de voladura",
-    imagen: "img/voladura.jpg",
-    alt: "Trabajador con chaleco reflectivo sostiene su casco de seguridad",
-    etiquetas: ["virtual", "seguridad", "minería"],
-    precio: 530,
-    preventa: 470,
-    horas: 24
-  },
-  {
-    nombre: "Train the Trainer",
-    imagen: "img/train-the-trainer.jpg",
-    alt: "Equipo de mineros con casco revisa un plano en una labor subterránea",
-    etiquetas: ["virtual", "formación"],
-    precio: 1250,
-    preventa: 1100,
-    horas: 36
-  }
-];
+// Los cursos que publica el catálogo: cada id es un archivo api/cursos/<id>.json
+const idsCursos = ["qa-qc", "voladura", "train-the-trainer", "cierre-minas"];
 
-// Logro 2 · Spread e inmutabilidad: el programa se agrega SIN mutar cursosLocal.
-// [...cursosLocal, nuevo] crea un array NUEVO con los 3 cursos + el programa.
-const programaCierre = {
-  nombre: "Programa de actualización en cierre de minas y rehabilitación minera",
-  imagen: "img/cierre-minas.jpg",
-  alt: "Dos niños siembran plantones en un campo",
-  etiquetas: ["virtual", "ambiental", "programa"],
-  precio: 4000,
-  preventa: 3000,
-  horas: 36
-};
-const catalogo = [...cursosLocal, programaCierre];
-// Prueba en consola: cursosLocal sigue teniendo 3; catalogo tiene 4
-console.log("cursosLocal:", cursosLocal.length, "· catalogo:", catalogo.length);
+// Aquí guardamos la rejilla cargada (antes: cursosLocal + spread en catalogo)
+let catalogo = [];
 
 
 // Logro 1 · Color por etiqueta: un objeto que traduce etiqueta → clases de Tailwind
@@ -162,4 +124,72 @@ buscador.addEventListener("input", function () {
 });
 
 
-render(catalogo);   // ¡píntalo!
+// ---------------------------------------------------------
+// HU1 · Experimento de asincronía (mira la consola: 1 → 2 → 3)
+// ---------------------------------------------------------
+console.log("1. pido los datos…");
+
+fetch("api/cursos/voladura.json")
+  .then(function (response) {
+    console.log("3. ¡los datos llegaron! (al final)");
+  });
+
+console.log("2. sigo trabajando sin esperar");
+
+
+// ---------------------------------------------------------
+// HU3 · Función adaptadora: traduce la estructura de la "API" a la forma limpia de C09
+// API:   { title, media.cover.url, tags: [{ tag: { name } }], pricing.list_price ... }
+// App:   { nombre, imagen, etiquetas: ["virtual"], precio ... }
+// ---------------------------------------------------------
+function adaptarCurso(data) {
+  return {
+    nombre: data.title,
+    imagen: data.media?.cover?.url ?? IMAGEN_RESPALDO,         // ?. por si falta media o cover
+    alt: data.media?.cover?.alt_text,
+    etiquetas: data.tags?.map(t => t.tag.name) ?? [],          // [{tag:{name:"virtual"}}] → ["virtual"]
+    precio: data.pricing?.list_price,
+    preventa: data.pricing?.presale_price,
+    horas: data.schedule?.total_hours
+  };
+}
+
+
+// ---------------------------------------------------------
+// Logro 1 · Spinner animado mientras llegan los datos
+// ---------------------------------------------------------
+function mostrarCargando() {
+  contenedor.innerHTML = `
+    <div class="col-span-full flex flex-col items-center gap-3 py-10 text-slate-500" role="status">
+      <div class="w-10 h-10 border-4 border-slate-300 border-t-blue-950 rounded-full animate-spin"></div>
+      <p>Cargando cursos…</p>
+    </div>`;
+  contador.textContent = "";
+}
+
+function mostrarError() {
+  contenedor.innerHTML = `<p class="col-span-full text-center text-red-600">No se pudo cargar el catálogo. Revisa tu conexión y recarga la página.</p>`;
+  contador.textContent = "";
+}
+
+
+// ---------------------------------------------------------
+// HU2 + HU4 · Cargar TODOS los cursos en paralelo con Promise.all
+// ---------------------------------------------------------
+mostrarCargando();
+
+// un fetch por cada id → un array de promesas
+const promesas = idsCursos.map(function (id) {
+  return fetch(`api/cursos/${id}.json`).then(r => r.json());   // json() también devuelve una promesa
+});
+
+Promise.all(promesas)
+  .then(function (datos) {               // datos = array con los cursos "crudos", en el mismo orden
+    console.log("Datos crudos de la API:", datos);
+    catalogo = datos.map(adaptarCurso);  // adapta todos a la forma limpia
+    render(catalogo);                    // el MISMO render de C09
+  })
+  .catch(function (error) {
+    console.error(error);
+    mostrarError();
+  });
