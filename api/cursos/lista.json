@@ -1,0 +1,25 @@
+{
+  "count": 4,
+  "results": [
+    {
+      "id": "qa-qc",
+      "title": "Fundamentos de QA/QC en minería",
+      "url": "api/cursos/qa-qc.json"
+    },
+    {
+      "id": "voladura",
+      "title": "Eficiencia y seguridad en procesos de voladura",
+      "url": "api/cursos/voladura.json"
+    },
+    {
+      "id": "train-the-trainer",
+      "title": "Train the Trainer",
+      "url": "api/cursos/train-the-trainer.json"
+    },
+    {
+      "id": "cierre-minas",
+      "title": "Programa de actualización en cierre de minas y rehabilitación minera",
+      "url": "api/cursos/cierre-minas.json"
+    }
+  ]
+}

@@ -13,21 +13,37 @@
   <header class="max-w-4xl mx-auto mb-6 text-center">
     <p class="text-sm font-semibold uppercase tracking-wide text-amber-600">Pulso Training · CETEMIN Training</p>
     <h1 class="text-3xl font-bold text-blue-950">Catálogo de cursos</h1>
-    <p class="text-slate-600">La información comercial de cada curso, lista para que el asesor la comparta.</p>
+    <p class="text-slate-600">Arma la selección de cursos que vas a ofrecer a tu cliente.</p>
   </header>
 
-  <!-- HU4 · Buscador: filtra la lista al instante -->
-  <div class="max-w-md mx-auto mb-6">
-    <label for="buscador" class="sr-only">Filtrar cursos por nombre</label>
-    <input id="buscador" type="text" placeholder="Filtra por nombre…"
-      class="w-full p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
-    <!-- aria-live: el lector de pantalla anuncia cuántos cursos quedan -->
-    <p id="contador" aria-live="polite" class="mt-2 text-sm text-center text-slate-500"></p>
+  <!-- HU2 · Buscador: ahora consulta la API (Buscar o Enter), ya no filtra lo cargado -->
+  <div class="max-w-md mx-auto mb-4 flex gap-2">
+    <label for="buscador" class="sr-only">Buscar un curso por nombre o código</label>
+    <input id="buscador" type="text" placeholder="Busca un curso (ej. cierre de minas)"
+      class="flex-1 p-2 bg-white rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500">
+    <button id="btn-buscar" type="button"
+      class="px-4 py-2 bg-amber-400 font-semibold rounded-lg hover:bg-amber-500 focus:outline-none focus:ring-2 focus:ring-blue-950">
+      Buscar
+    </button>
   </div>
+
+  <!-- HU2-HU4 · Aquí aparece el curso encontrado, con sus estadísticas y el botón "Agregar" -->
+  <div id="resultado-busqueda" aria-live="polite" class="max-w-sm mx-auto mb-6"></div>
+
+  <h2 class="max-w-4xl mx-auto mb-1 text-xl font-bold text-blue-950">Mi selección para el cliente</h2>
+  <p id="contador" aria-live="polite" class="max-w-4xl mx-auto mb-3 text-sm text-slate-500"></p>
 
   <!-- Convención del proyecto: el contenedor de resultados SIEMPRE es #resultado (se reusa en C10-C12).
        Empieza vacío: el JS pinta las tarjetas. Mobile-first: 1 → 2 → 3 columnas -->
   <div id="resultado" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto"></div>
+
+  <!-- HU5 · Cargar más cursos a la selección -->
+  <div class="text-center my-6">
+    <button id="cargar-mas" type="button"
+      class="px-4 py-2 bg-slate-700 text-white rounded-lg hover:bg-slate-800 disabled:bg-slate-400 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-400">
+      Cargar más
+    </button>
+  </div>
 
   <script src="js/app.js"></script>
 </body>
