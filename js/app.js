@@ -1,6 +1,9 @@
 // =========================================================
 // Pulso Training · Catálogo de cursos
-// Lab 11 (Code 201): async/await y búsqueda en la API
+// Lab 12 (Code 201): manejo de errores y estados de UI
+//
+// Cada búsqueda termina en uno de 4 estados, y la página SIEMPRE dice cuál:
+//   ⏳ cargando (#spinner) · ✅ encontrado (tarjeta) · 🔍 no encontrado (aviso neutro) · ❌ error (#mensaje)
 //
 // La rejilla es "Mi selección para el cliente": el asesor parte de unos cursos
 // destacados, BUSCA otros en la API y los AGREGA a su selección (como "capturar").
@@ -39,6 +42,35 @@ const buscador = document.getElementById("buscador");
 const botonBuscar = document.getElementById("btn-buscar");
 const botonCargarMas = document.getElementById("cargar-mas");
 const resultadoBusqueda = document.getElementById("resultado-busqueda");
+
+// Lab 12 · zonas de estado
+const spinner = document.getElementById("spinner");
+const mensaje = document.getElementById("mensaje");
+const mensajeTexto = document.getElementById("mensaje-texto");
+const botonReintentar = document.getElementById("btn-reintentar");
+
+// Logro 1 · guarda la última acción que falló para poder repetirla con "Reintentar"
+let ultimaAccion = null;
+
+function mostrarSpinner() {
+  spinner.classList.remove("hidden");
+}
+function ocultarSpinner() {
+  spinner.classList.add("hidden");
+}
+function limpiarMensaje() {
+  mensaje.classList.add("hidden");
+}
+// Muestra el error y recuerda qué hay que repetir si el usuario pulsa "Reintentar"
+function mostrarError(texto, accion) {
+  mensajeTexto.textContent = texto;          // textContent: el texto del error no se interpreta como HTML
+  mensaje.classList.remove("hidden");
+  ultimaAccion = accion;
+}
+
+botonReintentar.addEventListener("click", function () {
+  if (ultimaAccion) ultimaAccion();
+});
 
 // Quita tildes para que "mineria" encuentre "minería"
 const normalizar = texto => texto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -134,10 +166,27 @@ function render(lista) {
 // HU1 · La carga reescrita con async/await (antes: .then encadenado)
 // ---------------------------------------------------------
 
-// Pide UN curso a la API por su id y devuelve el JSON crudo
+// Pide UN curso a la API por su id y devuelve el JSON crudo.
+// ⚠️ fetch NO falla con un 404: la petición sí se completó. Hay que revisarlo a mano.
 async function obtenerCurso(id) {
   const response = await fetch(`api/cursos/${id}.json`);   // await pausa hasta que llega la respuesta
-  return response.json();                                   // devuelve otra promesa con los datos
+
+  if (response.status === 404) {
+    return null;                                            // 🔍 no existe → resultado vacío, NO es un error
+  }
+  if (!response.ok) {
+    throw new Error(`El servidor respondió con un error (${response.status}).`);   // ❌ eso sí es error
+  }
+  return response.json();
+}
+
+// Pide la lista de cursos de la API (la usan la búsqueda y "Cargar más")
+async function obtenerLista() {
+  const response = await fetch("api/cursos/lista.json");
+  if (!response.ok) {
+    throw new Error(`No se pudo leer la lista de cursos (${response.status}).`);
+  }
+  return response.json();
 }
 
 // Función adaptadora (C10) + HU4: ahora también lee datos que antes no usábamos
@@ -164,12 +213,23 @@ function adaptarCurso(data) {
   };
 }
 
-// Carga los destacados en paralelo: el Promise.all de C10, ahora con await
+// HU3 · Carga inicial robusta: si falla, mensaje (no página en blanco) y el spinner se oculta SIEMPRE
 async function cargarCatalogo() {
-  mostrarCargando();
-  const datos = await Promise.all(destacados.map(obtenerCurso));
-  catalogo = datos.map(adaptarCurso);
-  render(catalogo);
+  mostrarSpinner();
+  limpiarMensaje();
+  try {
+    const datos = await Promise.all(destacados.map(obtenerCurso));
+    catalogo = datos
+      .filter(data => data !== null)     // si un destacado ya no existe (404), se omite sin romper la carga
+      .map(adaptarCurso);
+    render(catalogo);
+  } catch (error) {
+    console.error(error);
+    contador.textContent = "";
+    mostrarError("No se pudo cargar el catálogo. Revisa tu conexión.", cargarCatalogo);
+  } finally {
+    ocultarSpinner();                    // ✅ corre SIEMPRE: haya éxito o error
+  }
 }
 
 
@@ -178,17 +238,19 @@ async function cargarCatalogo() {
 // ---------------------------------------------------------
 
 // Busca por nombre o por código (Logro 1: "voladura" o "Eficiencia y seguridad…")
+// Devuelve el curso adaptado, o null si no existe (resultado vacío)
 async function buscarCurso(texto) {
   // 1. Pide la lista de la API (como /pokemon de PokeAPI) y encuentra el id
-  const response = await fetch("api/cursos/lista.json");
-  const lista = await response.json();
+  const lista = await obtenerLista();
   const encontrado = lista.results.find(item =>
     item.id === normalizar(texto) || normalizar(item.title).includes(normalizar(texto)));
 
+  // Lab 12 · si no hay coincidencia, es un resultado vacío (antes: fallaba "feo")
+  if (!encontrado) return null;
+
   // 2. Pide el detalle de ese curso (como /pokemon/pikachu)
-  // ⚠️ Si no existe, encontrado es undefined y esto falla "feo": se corrige en C12 con try/catch
   const data = await obtenerCurso(encontrado.id);
-  return adaptarCurso(data);
+  return data === null ? null : adaptarCurso(data);
 }
 
 // HU3 + HU4 · Muestra el curso encontrado con sus estadísticas y el botón "Agregar"
@@ -217,10 +279,33 @@ function mostrarResultado(curso) {
   resultadoBusqueda.appendChild(tarjeta);
 }
 
+// HU1-HU3 · La búsqueda con sus 4 estados
 async function mostrarBusqueda(texto) {
-  resultadoBusqueda.innerHTML = `<p class="text-center text-slate-500">Buscando…</p>`;
-  const curso = await buscarCurso(texto);
-  mostrarResultado(curso);
+  mostrarSpinner();                       // ⏳ cargando
+  limpiarMensaje();                       // limpia errores anteriores
+  resultadoBusqueda.innerHTML = "";
+
+  try {
+    const curso = await buscarCurso(texto);
+
+    if (curso === null) {
+      // 🔍 no encontrado: aviso NEUTRO, distinto del error (la búsqueda funcionó, solo no hay resultado)
+      const aviso = document.createElement("p");
+      aviso.className = "p-3 rounded-lg bg-slate-200 text-slate-700 text-center";
+      aviso.textContent = `🔍 No se encontró "${texto}". Prueba con otro nombre o código (ej. voladura).`;
+      resultadoBusqueda.appendChild(aviso);
+      return;                             // finally igual se ejecuta
+    }
+
+    mostrarResultado(curso);              // ✅ encontrado
+  } catch (error) {
+    // ❌ error: algo se rompió (sin red, servidor caído…) → la app sigue viva
+    console.error(error);
+    mostrarError(`No se pudo buscar "${texto}". Revisa tu conexión e inténtalo de nuevo.`,
+      () => mostrarBusqueda(texto));      // Logro 1: "Reintentar" repite ESTA búsqueda
+  } finally {
+    ocultarSpinner();                     // ✅ SIEMPRE, también si hubo return o error
+  }
 }
 
 botonBuscar.addEventListener("click", function () {
@@ -263,43 +348,44 @@ const LIMITE = 2;   // cuántos cursos por página
 let offset = 0;     // desde qué curso empezamos
 
 async function cargarMas() {
-  const respuesta = await fetch("api/cursos/lista.json");
-  const lista = await respuesta.json();            // { count, results: [{ id, title, url }] }
+  mostrarSpinner();
+  limpiarMensaje();
+  botonCargarMas.disabled = true;                  // evita doble clic mientras carga
 
-  const pagina = lista.results.slice(offset, offset + LIMITE);
-  // cada ítem trae solo id + url → pide el detalle de cada uno en paralelo
-  const datos = await Promise.all(pagina.map(item => fetch(item.url).then(r => r.json())));
+  try {
+    const lista = await obtenerLista();            // { count, results: [{ id, title, url }] }
 
-  datos.map(adaptarCurso).forEach(function (curso) {
-    if (!catalogo.some(c => c.id === curso.id)) {
-      catalogo.push(curso);                        // sin duplicar
+    const pagina = lista.results.slice(offset, offset + LIMITE);
+    // cada ítem trae solo el id → pide el detalle de cada uno en paralelo
+    const datos = await Promise.all(pagina.map(item => obtenerCurso(item.id)));
+
+    datos
+      .filter(data => data !== null)
+      .map(adaptarCurso)
+      .forEach(function (curso) {
+        if (!catalogo.some(c => c.id === curso.id)) {
+          catalogo.push(curso);                    // sin duplicar
+        }
+      });
+
+    offset += LIMITE;                              // la próxima vez, la siguiente página
+    render(catalogo);
+
+    if (offset >= lista.count) {
+      botonCargarMas.textContent = "No hay más cursos";
+      return;                                      // se queda desactivado
     }
-  });
-
-  offset += LIMITE;                                // la próxima vez, la siguiente página
-  render(catalogo);
-
-  // Extra: cuando ya no quedan cursos, el botón lo dice y se desactiva
-  if (offset >= lista.count) {
-    botonCargarMas.textContent = "No hay más cursos";
-    botonCargarMas.disabled = true;
+    botonCargarMas.disabled = false;
+  } catch (error) {
+    console.error(error);
+    botonCargarMas.disabled = false;
+    mostrarError("No se pudieron cargar más cursos. Revisa tu conexión.", cargarMas);
+  } finally {
+    ocultarSpinner();
   }
 }
 
 botonCargarMas.addEventListener("click", cargarMas);
-
-
-// ---------------------------------------------------------
-// Spinner (C10)
-// ---------------------------------------------------------
-function mostrarCargando() {
-  contenedor.innerHTML = `
-    <div class="col-span-full flex flex-col items-center gap-3 py-10 text-slate-500" role="status">
-      <div class="w-10 h-10 border-4 border-slate-300 border-t-blue-950 rounded-full animate-spin"></div>
-      <p>Cargando cursos…</p>
-    </div>`;
-  contador.textContent = "";
-}
 
 
 cargarCatalogo();

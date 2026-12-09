@@ -27,6 +27,22 @@
     </button>
   </div>
 
+  <!-- Lab 12 · Zonas de estado (convención del proyecto: #spinner y #mensaje).
+       "hidden" de Tailwind las oculta hasta que el JS las muestra -->
+  <!-- ⏳ Cargando · Logro 2: spinner animado -->
+  <div id="spinner" role="status" class="hidden my-4 flex flex-col items-center gap-2 text-slate-500">
+    <div class="w-8 h-8 border-4 border-slate-300 border-t-blue-950 rounded-full animate-spin"></div>
+    <p>Cargando…</p>
+  </div>
+  <!-- ❌ Error · role="alert": el lector de pantalla lo anuncia · Logro 1: botón Reintentar -->
+  <div id="mensaje" role="alert" class="hidden max-w-md mx-auto my-4 p-3 rounded-lg bg-red-50 border border-red-200 text-center">
+    <p id="mensaje-texto" class="text-red-700 font-medium"></p>
+    <button id="btn-reintentar" type="button"
+      class="mt-2 px-3 py-1 text-sm font-semibold rounded-lg bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-400">
+      Reintentar
+    </button>
+  </div>
+
   <!-- HU2-HU4 · Aquí aparece el curso encontrado, con sus estadísticas y el botón "Agregar" -->
   <div id="resultado-busqueda" aria-live="polite" class="max-w-sm mx-auto mb-6"></div>
 
