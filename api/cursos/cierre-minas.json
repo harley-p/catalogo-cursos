@@ -1,0 +1,36 @@
+{
+  "id": "cierre-minas",
+  "title": "Programa de actualización en cierre de minas y rehabilitación minera",
+  "product_type": "Programa",
+  "media": {
+    "cover": {
+      "url": "img/cierre-minas.jpg",
+      "alt_text": "Dos niños siembran plantones en un campo"
+    }
+  },
+  "pricing": {
+    "currency": "PEN",
+    "list_price": 4000,
+    "presale_price": 3000
+  },
+  "schedule": {
+    "total_hours": 36
+  },
+  "tags": [
+    {
+      "tag": {
+        "name": "virtual"
+      }
+    },
+    {
+      "tag": {
+        "name": "ambiental"
+      }
+    },
+    {
+      "tag": {
+        "name": "programa"
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "train-the-trainer",
+  "title": "Train the Trainer",
+  "product_type": "Curso",
+  "media": {
+    "cover": {
+      "url": "img/train-the-trainer.jpg",
+      "alt_text": "Equipo de mineros con casco revisa un plano en una labor subterránea"
+    }
+  },
+  "pricing": {
+    "currency": "PEN",
+    "list_price": 1250,
+    "presale_price": 1100
+  },
+  "schedule": {
+    "total_hours": 36
+  },
+  "tags": [
+    {
+      "tag": {
+        "name": "virtual"
+      }
+    },
+    {
+      "tag": {
+        "name": "formación"
+      }
+    }
+  ]
+}
